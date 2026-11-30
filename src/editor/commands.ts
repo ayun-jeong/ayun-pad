@@ -433,7 +433,7 @@ export function sizeCmd(value: number, absolute = false): Command {
     if (state.selection.empty) return false;
     const tr = state.tr;
     for (const { from, to } of rangesOf(state.selection)) state.doc.nodesBetween(from, to, (node, pos) => {
-      if (!node.isText) return;
+      if (!node.isText && !(node.isInline && node.isAtom)) return;
       const cur = node.marks.find(m => m.type === schema.marks.size)?.attrs.v ?? 1;
       const v = Math.round(clamp(absolute ? value : cur + value, .2, 5) * 1000) / 1000;
       replaceMark(tr, Math.max(from, pos), Math.min(to, pos + node.nodeSize), schema.marks.size, v === 1 ? null : schema.marks.size.create({ v }));

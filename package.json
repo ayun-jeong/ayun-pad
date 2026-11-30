@@ -62,7 +62,8 @@
     "e2e:equation-image": "node scripts/e2e-equation-image.mjs",
     "e2e:visual-equation": "node scripts/e2e-visual-equation.mjs",
     "e2e:inline-equation": "node scripts/e2e-inline-equation.mjs",
-    "e2e:stacking": "node scripts/e2e-stacking.mjs"
+    "e2e:stacking": "node scripts/e2e-stacking.mjs",
+    "e2e:equation-formatting": "node scripts/e2e-equation-formatting.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

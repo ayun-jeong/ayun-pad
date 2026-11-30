@@ -17,7 +17,7 @@ export function selectedPenColors(state:EditorState,fallback:string,whole=false)
   }
   const deco=autoKey.getState(state)?.deco??buildDecorations(state.doc);
   state.doc.nodesBetween(from,to,(node,pos)=>{
-    if(!node.isText)return;
+    if(!node.isText&&!(node.isInline&&node.isAtom))return;
     const a=Math.max(from,pos),b=Math.min(to,pos+node.nodeSize);
     const pen=node.marks.find(m=>m.type===schema.marks.pen);
     if(pen){colors.add(pen.attrs.c);return;}

@@ -17,13 +17,13 @@ const LINE = 'linear-gradient(var(--tree),var(--tree))';
 // base(c): 칸 c의 왼쪽 끝. 보통은 var(--ind) × c, 옆 가지 안에서는 부모 글 끝에서부터 센다.
 export function treeBackground(cells: TreeCell[], base: (c: number) => string = (c) => `calc(var(--ind) * ${c})`): string {
   const layers: string[] = [];
-  const midY = 'calc(var(--lh) / 2 - var(--tw) / 2)';
+  const midY = 'calc(var(--tree-mid, var(--lh) / 2) - var(--tw) / 2)';
   cells.forEach((t, c) => {
     if (!t) return;
     const b = base(c);
     const x = `calc(${b} + var(--ind) / 2 - var(--tw) / 2)`;
     if (t === 'v' || t === 't') layers.push(`${LINE} ${x} 0 / var(--tw) 100% no-repeat`);
-    if (t === 'l') layers.push(`${LINE} ${x} 0 / var(--tw) calc(var(--lh) / 2 + var(--tw) / 2) no-repeat`);
+    if (t === 'l') layers.push(`${LINE} ${x} 0 / var(--tw) calc(var(--tree-mid, var(--lh) / 2) + var(--tw) / 2) no-repeat`);
     if (t === 't' || t === 'l' || t === 'd') layers.push(`${LINE} calc(${b} + var(--ind) / 2) ${midY} / calc(var(--ind) / 2 - var(--tgap)) var(--tw) no-repeat`);
     if (t === 'f' || t === 'd' || t === 's') layers.push(`${LINE} ${x} ${midY} / var(--tw) 100% no-repeat`); // ┬ ┌ 의 아래로 내려가는 줄
     if (t === 'f' || t === 'h') layers.push(`${LINE} ${b} ${midY} / calc(var(--ind) - var(--tgap)) var(--tw) no-repeat`); // 부모 글 바로 옆부터 가로줄
@@ -38,7 +38,7 @@ function blocked(node: Node): { pen: Span[]; hl: Span[] } {
   const pen: Span[] = [];
   const hl: Span[] = [];
   node.forEach((child, offset) => {
-    if (!child.isText) return;
+    if (!child.isInline) return;
     const span = { from: offset, to: offset + child.nodeSize };
     if (child.marks.some((m) => m.type.name === 'pen')) pen.push(span);
     if (child.marks.some((m) => m.type.name === 'hl')) hl.push(span);
@@ -51,7 +51,7 @@ function manualLevel(node: Node, head: Span | null): number | null {
   if (!head) return null;
   let found: number | null = null;
   node.forEach((child, offset) => {
-    if (found !== null || !child.isText) return;
+    if (found !== null || !child.isInline) return;
     if (offset + child.nodeSize <= head.from || offset >= head.to) return;
     const c = child.marks.find((m) => m.type.name === 'hl')?.attrs.c as string | undefined;
     const k = c ? HL_BY_DEPTH.indexOf(c as (typeof HL_BY_DEPTH)[number]) : -1;
@@ -130,7 +130,7 @@ function emptyLeafBranches(nodes: Node[], infos: LineInfo[]): Set<number> {
 // 부모 글 뒤에 붙고(┬─ 또는 ──), 나머지 자식은 그 아래 같은 x에 줄을 맞춘다(├─ └─ │). 줄 높이는 그대로라 쪽 나눔이 안 흔들린다.
 // 제목 없는 트리(맨 바깥이 꺾쇠 줄)는 칸이 하나 더 있어서 글을 한 칸 더 들인다(깊이 1 꺾쇠 줄도 ┌─ ├─ └─ 뒤에서 시작).
 // 자동 형광펜 색은 hlLevels(부모 색의 다음 색, 같은 가지 형제는 같은 색).
-function decorate(container: Node, base: number, decos: Decoration[], auto: boolean, sideX: SideX | null, treeTop: TreeTop, activePos: number | null) {
+function decorate(container: Node, base: number, decos: Decoration[], auto: boolean, sideX: SideX | null, treeTop: TreeTop, activePos: number | null, lineY: SideX) {
   const infos = lineInfos(container);
   const tree = computeTree(infos, treeTop);
   const nodes: Node[] = [];
@@ -188,7 +188,8 @@ function decorate(container: Node, base: number, decos: Decoration[], auto: bool
     const idleBg = hasPreview ? (top
       ? treeBackground(top.first === i && node.type.name === 'line' ? firstCells(idleTree[i].cells) : idleTree[i].cells, colBase)
       : treeBackground(idleTree[i].cells)) : '';
-    const style = layout + (bg ? `background:${bg};` : '') + (hasPreview ? `--idle-tree:${idleBg || 'none'};` : '');
+    const center = lineY[String(pos)];
+    const style = (center == null ? '' : `--tree-mid:${center}px;`) + layout + (bg ? `background:${bg};` : '') + (hasPreview ? `--idle-tree:${idleBg || 'none'};` : '');
     const previewAttrs = hasPreview ? { 'data-branch-editing': 'true' } : {};
     if (sideX && node.type.name === 'line' && node.attrs.side && i + 1 < infos.length && infos[i + 1].depth === infos[i].depth + 1) {
       const x = node.attrs.id ? sideX[node.attrs.id as string] : undefined;
@@ -199,11 +200,19 @@ function decorate(container: Node, base: number, decos: Decoration[], auto: bool
       if (node.type.name === 'table')
         node.descendants((child, p) => {
           if (!isCell(child)) return true;
-          decorate(child, pos + 1 + p + 1, decos, auto, null, treeTop, activePos);
+          decorate(child, pos + 1 + p + 1, decos, auto, null, treeTop, activePos, lineY);
           return false;
         });
       i++;
       return;
+    }
+    if (node.content.content.some(n => n.type.name === 'equation')) {
+      decos.push(Decoration.widget(pos + 1, () => {
+        const anchor = document.createElement('span');
+        anchor.dataset.equationBaseline = ''; anchor.setAttribute('aria-hidden', 'true');
+        anchor.style.cssText = 'pointer-events:none';
+        return anchor;
+      }, {side:-1, key:`equation-baseline-${pos}`, ignoreSelection:true}));
     }
     const kind = node.attrs.kind as Kind;
     const isTitle = kind !== 'branch' && row.hasBranchChild;
@@ -247,9 +256,9 @@ export function autoHlSpans(set: DecorationSet, from: number, to: number): (Span
   return out.sort((x, y) => x.from - y.from);
 }
 
-export function buildDecorations(doc: Node, auto = true, sideX: SideX = {}, top: TreeTop = 'corner', activePos: number | null = null): DecorationSet {
+export function buildDecorations(doc: Node, auto = true, sideX: SideX = {}, top: TreeTop = 'corner', activePos: number | null = null, lineY: SideX = {}): DecorationSet {
   const decos: Decoration[] = [];
-  decorate(doc, 0, decos, auto, sideX, top, activePos);
+  decorate(doc, 0, decos, auto, sideX, top, activePos, lineY);
   return DecorationSet.create(doc, decos);
 }
 
@@ -275,6 +284,7 @@ interface AutoState {
   composing: boolean;
   auto: boolean; // 노트 설정 '자동 색'
   sideX: SideX; // 옆 가지 부모 글 끝 위치(화면에서 잰 값)
+  lineY: SideX; // 실제 첫 글줄 중심(큰 수식의 행 높이 반영)
   top: TreeTop; // 노트 설정 '제목 없는 트리 첫 가지'(┌─ / ├─)
 }
 
@@ -287,21 +297,22 @@ export function autoPlugin(settings?: { treeTop?: TreeTop }): Plugin<AutoState> 
   return new Plugin<AutoState>({
     key: autoKey,
     state: {
-      init: (_, state) => ({ deco: buildDecorations(state.doc, true, {}, topOf()), composing: false, auto: true, sideX: {}, top: topOf(), focused: false }),
+      init: (_, state) => ({ deco: buildDecorations(state.doc, true, {}, topOf()), composing: false, auto: true, sideX: {}, lineY: {}, top: topOf(), focused: false }),
       apply(tr, prev, _old, next) {
-        const meta = tr.getMeta(autoKey) as { composing?: boolean; rebuild?: boolean; auto?: boolean; sideX?: SideX; focused?: boolean } | undefined;
+        const meta = tr.getMeta(autoKey) as { composing?: boolean; rebuild?: boolean; auto?: boolean; sideX?: SideX; lineY?: SideX; focused?: boolean } | undefined;
         const focused = meta?.focused ?? prev.focused;
         const composing = meta?.composing ?? prev.composing;
         const auto = meta?.auto ?? prev.auto;
         const sideX = meta?.sideX ?? prev.sideX;
+        const lineY = meta?.lineY ?? prev.lineY;
         if (composing) return { ...prev, deco: prev.deco.map(tr.mapping, tr.doc), composing, auto, sideX, focused };
         // 조합이 끝난 첫 거래는 글이 안 바뀌었어도 다시 칠한다(조합 중에 미뤄 둔 색)
         const ended = prev.composing;
         const top = topOf();
-        if (!tr.docChanged && !meta?.rebuild && !meta?.sideX && !ended && auto === prev.auto && top === prev.top && focused === prev.focused && !(focused && tr.selectionSet)) return { ...prev, composing, auto, sideX, focused };
+        if (!tr.docChanged && !meta?.rebuild && !meta?.sideX && !meta?.lineY && !ended && auto === prev.auto && top === prev.top && focused === prev.focused && !(focused && tr.selectionSet)) return { ...prev, composing, auto, sideX, focused };
         const $from = next.selection.$from;
         const activePos = focused && next.selection.empty && $from.parent.type.name === 'line' ? $from.before() : null;
-        return { deco: buildDecorations(next.doc, auto, sideX, top, activePos), composing, auto, sideX, top, focused };
+        return { deco: buildDecorations(next.doc, auto, sideX, top, activePos, lineY), composing, auto, sideX, lineY, top, focused };
       },
     },
     // 옆 가지 부모 줄의 글이 어디서 끝나는지 그릴 때마다 재서(글을 고치면 자식도 따라 옮겨진다) 바뀌었으면 다시 칠한다
@@ -313,7 +324,7 @@ export function autoPlugin(settings?: { treeTop?: TreeTop }): Plugin<AutoState> 
         const st = autoKey.getState(view.state);
         const dom = view.dom as HTMLElement;
         const er = dom.getBoundingClientRect();
-        if (!st || !er.width || !dom.offsetWidth) return; // 숨겨진 동안(반쪽 · A4 보기)은 재지 않는다
+        if (!st || st.composing || !er.width || !dom.offsetWidth) return; // 숨겨진 동안(반쪽 · A4 보기)은 재지 않는다
         const scale = er.width / dom.offsetWidth;
         const next: SideX = {};
         const doc = view.state.doc;
@@ -331,14 +342,29 @@ export function autoPlugin(settings?: { treeTop?: TreeTop }): Plugin<AutoState> 
           const x = right + (parseFloat(cs.fontSize) || 12) * 0.35;
           next[node.attrs.id as string] = x > dom.offsetWidth * 0.65 ? -1 : Math.round(x * 4) / 4;
         });
-        const prev = st.sideX;
-        const keys = new Set([...Object.keys(prev), ...Object.keys(next)]);
-        for (const k of keys) {
-          if (Math.abs((prev[k] ?? -99) - (next[k] ?? -99)) > 0.5) {
-            view.dispatch(view.state.tr.setMeta(autoKey, { sideX: next }));
-            return;
+        const lineY: SideX = {};
+        doc.descendants((node, pos) => {
+          if (node.type.name !== 'line' || !node.content.content.some(n => n.type.name === 'equation')) return;
+          const el = view.nodeDOM(pos) as HTMLElement | null;
+          if (!el) return;
+          const anchorRect = el.querySelector<HTMLElement>('[data-equation-baseline]')?.getBoundingClientRect();
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          let rect: DOMRect | undefined;
+          for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+            if (!text.textContent?.trim() || text.parentElement?.closest('.equation')) continue;
+            const range = document.createRange(); range.setStart(text, 0); range.setEnd(text, 1);
+            const candidate = range.getBoundingClientRect();
+            // A caption wrapped below a leading equation is not the first row.
+            if (anchorRect?.height && Math.abs((candidate.top+candidate.bottom-anchorRect.top-anchorRect.bottom)/2) > Math.max(candidate.height,anchorRect.height)/2) continue;
+            rect = candidate; break;
           }
-        }
+          rect ??= anchorRect;
+          if (rect?.height) lineY[String(pos)] = Math.round(((rect.top + rect.bottom) / 2 - el.getBoundingClientRect().top) / scale * 4) / 4;
+          return false;
+        });
+        const changed = (a: SideX, b: SideX) => [...new Set([...Object.keys(a), ...Object.keys(b)])].some(k => Math.abs((a[k] ?? -99) - (b[k] ?? -99)) > .5);
+        if (changed(st.sideX, next) || changed(st.lineY, lineY)) view.dispatch(view.state.tr.setMeta(autoKey, {sideX:next, lineY}));
+
       };
       const schedule = () => {
         if (!frame) frame = requestAnimationFrame(measure);
