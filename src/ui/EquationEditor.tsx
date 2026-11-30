@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_LATEX, normalizeLatex, PHYSICS_EXAMPLES, renderLatex, type EquationRequest } from '../editor/latex';
 import { recognizeEquation, stopMathRecognition } from '../editor/mathOcr';
+
+const VisualEquationInput = lazy(() => import('./VisualEquationInput'));
 
 const readImage = (file: Blob) => new Promise<string>((resolve, reject) => {
   if (!/^image\/(png|jpeg|webp|gif|bmp)/.test(file.type)) return reject(new Error('PNG·JPG·WebP 이미지로 넣어 주세요'));
@@ -27,7 +29,7 @@ export function EquationEditor({ request, onApply, onImage, onClose }: {
   const result = useMemo(() => {
     if (!latex.trim()) return { html: '', error: '' };
     try { return { html: renderLatex(normalizeLatex(latex), display), error: '' }; }
-    catch { return { html: '', error: '수식 명령이나 괄호를 확인해 주세요. 아래 LaTeX를 수정할 수 있어요.' }; }
+    catch { return { html: '', error: '수식 명령이나 괄호를 확인해 주세요. 수식에서 빠진 칸을 채우거나 고급 수식 코드를 확인해 주세요.' }; }
   }, [latex, display]);
   const run = async (source: string) => {
     setBusy(true); setError(''); setTruncated(false);
@@ -63,7 +65,7 @@ export function EquationEditor({ request, onApply, onImage, onClose }: {
     if (image) void run(image);
   };
   return createPortal(<dialog ref={dialog} className="math-editor" aria-label="수식 · 캡처 인식" onCancel={e => { e.preventDefault(); onClose(); }} onKeyDown={e => e.stopPropagation()}>
-    <header><div><h2>수식</h2><p>캡처를 편집 가능한 수식으로 · 또는 LaTeX 직접 입력</p></div><button type="button" aria-label="수식 창 닫기" onClick={onClose}>×</button></header>
+    <header><div><h2>수식</h2><p>캡처 속 수식 모양 그대로 · 글자와 기호를 직접 편집</p></div><button type="button" aria-label="수식 창 닫기" onClick={onClose}>×</button></header>
     <div className="equation-workspace">
       <section className="equation-capture" onDragOver={e => { e.preventDefault(); e.stopPropagation(); }} onDrop={e => { e.preventDefault(); e.stopPropagation(); const file = Array.from(e.dataTransfer.files).find(f => f.type.startsWith('image/')); if (file && !busy) void receive(file); }}>
         <h3>원본 캡처</h3>
@@ -76,15 +78,18 @@ export function EquationEditor({ request, onApply, onImage, onClose }: {
         {image && <button type="button" className="equation-image-fallback" onClick={() => { stopMathRecognition(); onImage(image); }}>원본 이미지로 넣기</button>}
       </section>
       <section className="equation-result">
-        <h3>수식 미리보기</h3>
-        <div className="equation-preview" aria-label="수식 미리보기">{result.html ? <div dangerouslySetInnerHTML={{__html: result.html}}/> : <p>{result.error || '인식하거나 직접 입력하면 수식이 여기에 보여요'}</p>}</div>
+        <h3>수식 직접 편집</h3>
+        <Suspense fallback={<div className="equation-preview" aria-label="수식 불러오는 중">{result.html ? <div dangerouslySetInnerHTML={{__html: result.html}}/> : <p>수식 편집기 준비 중…</p>}</div>}>
+          <VisualEquationInput value={latex} disabled={busy} onChange={setLatex}/>
+        </Suspense>
+        {result.error && <p className="equation-error" role="alert">{result.error}</p>}
         <div className="equation-examples" role="group" aria-label="물리학 수식 예시">{PHYSICS_EXAMPLES.map(example => <button type="button" key={example.name} onClick={() => setLatex(example.latex)}>{example.label}</button>)}</div>
-        <label className="equation-source">LaTeX <textarea aria-label="LaTeX 수식" value={latex} maxLength={MAX_LATEX} spellCheck={false} onChange={e => setLatex(e.currentTarget.value)} placeholder={String.raw`\frac{\partial\psi}{\partial t}`}/></label>
+        <details className="equation-advanced"><summary>수식 코드 · 고급</summary><label className="equation-source">LaTeX <textarea aria-label="LaTeX 수식" value={latex} maxLength={MAX_LATEX} spellCheck={false} onChange={e => setLatex(e.currentTarget.value)} placeholder={String.raw`\frac{\partial\psi}{\partial t}`}/></label></details>
         <label className="equation-display"><input type="checkbox" checked={display} onChange={e => setDisplay(e.currentTarget.checked)}/> 큰 수식 · 여러 줄 표시</label>
         {truncated && <p className="equation-error">긴 수식은 일부가 빠졌을 수 있어요. 원본을 확인하거나 나누어 캡처해 주세요.</p>}
         <p className="equation-hint">적분 · 편미분 · 벡터 · 행렬 · 브라켓 · 텐서 · 여러 줄 정렬식 지원. 넣은 수식은 두 번 눌러 다시 수정해요.</p>
       </section>
     </div>
-    <footer><a href="https://huggingface.co/Xenova/texify" target="_blank" rel="noreferrer">Texify · CC BY-SA 4.0</a><div><button type="button" onClick={onClose}>취소</button><button type="button" className="primary" disabled={busy || !result.html} onClick={() => onApply(normalizeLatex(latex), display)}>{request.apply ? '수식 수정' : '수식 넣기'}</button></div></footer>
+    <footer><a href="https://huggingface.co/Xenova/texify" target="_blank" rel="noreferrer">Texify · CC BY-SA 4.0</a><div><button type="button" onClick={onClose}>취소</button><button type="button" className="primary" disabled={busy || !result.html} onClick={() => onApply(normalizeLatex(latex), display)}>{request.apply ? '수식 수정' : '이 모양으로 넣기'}</button></div></footer>
   </dialog>, document.body);
 }

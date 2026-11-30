@@ -891,3 +891,16 @@ body.pdragging, body.pdragging * { cursor: grabbing !important; user-select: non
 .math-editor footer a { font-size:10px;color:var(--ink-3); }
 @media(max-width:650px) { .equation-workspace{grid-template-columns:1fr}.equation-capture{border-right:0;border-bottom:1px solid var(--rule)}.math-editor{max-height:96dvh}.equation-capture,.equation-result{padding:16px}.math-editor header,.math-editor footer{padding:14px 16px} }
 @media print { .math-editor,.drawbar,.tb-frame-palette { display:none !important; } }
+
+.visual-equation { display:grid;gap:10px;min-width:0; }
+.equation-visual-tools { display:flex;gap:5px;flex-wrap:wrap; }
+.equation-visual-tools button { padding:4px 9px;font-size:13px;min-width:32px; }
+.equation-visual-field { display:flex;align-items:center;min-height:165px;overflow-x:auto;background:white;border:1px solid var(--rule-2);border-radius:10px;padding:16px 12px; }
+.equation-visual-field:focus-within { border-color:#0064e8;box-shadow:0 0 0 2px #0064e81a; }
+.equation-visual-field math-field { display:block;flex:1;min-width:0;border:0;background:transparent;color:#000;font-size:22px;--caret-color:#0064e8;--selection-background-color:#0064e825; }
+.equation-visual-field math-field::part(virtual-keyboard-toggle),.equation-visual-field math-field::part(menu-toggle) { display:none; }
+.equation-advanced { border-top:1px solid var(--rule);padding-top:10px; }
+.equation-advanced summary { cursor:pointer;color:var(--ink-3);font-size:12px; }
+.equation-advanced .equation-source { margin-top:10px; }
+.math-editor .ML__keyboard { --keyboard-zindex:100; }
+@media(max-width:650px) { .equation-visual-field{padding:12px 6px}.equation-visual-field math-field{font-size:20px} }

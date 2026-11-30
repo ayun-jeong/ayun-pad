@@ -78,5 +78,6 @@ export const PHYSICS_EXAMPLES = [
     "name": "tensor",
     "label": "텐서",
     "latex": "R_{\\mu\\nu}-\\frac12 Rg_{\\mu\\nu}+\\Lambda g_{\\mu\\nu}=\\frac{8\\pi G}{c^4}T_{\\mu\\nu}"
-  }
+  },
+  { name: 'sum', label: '합·첨자', latex: String.raw`U_{1}=M+\sum_{i=1}^{n}x_{i}` }
 ];
