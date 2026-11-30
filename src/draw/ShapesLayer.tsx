@@ -1624,12 +1624,14 @@ export function ShapesLayer({ ydoc, shapes, um, src, mapPoint, editor, pitch, ti
       for(const file of files)prepared.push({file,asset:await prepareImage(file)});
       if(!layer.current||readRef.current)return;
       const fresh=measureLines(src,editor,pitch),v=visibleMM();
-      const bottom=Math.min(0,...Array.from(shapes.values()).map(s=>s.z))-prepared.length;
+      // Images join the same insertion stack as text, equations and drawings.
+      // Read the live map after decoding so concurrent insertions stay below.
+      const top=Math.max(0,...Array.from(shapes.values()).map(s=>s.z))+1;
       const added=prepared.map(({file,asset},i)=>{
         const scale=Math.min(1,80/asset.width,100/asset.height),w=asset.width*scale,h=asset.height*scale;
         const p=at??{x:Math.max(0,(v?.x??0)+(v?.w??W)/2-w/2),y:Math.max(0,(v?.y??0)+Math.max(4,(v?.h??100)/2-h/2))};
         const a={x:p.x+i*3,y:p.y+i*3};
-        return {id:newId(),t:'image' as const,asset:asset.id,aspect:asset.width/asset.height,name:file.name,a:anchorAt(a,fresh),b:anchorAt({x:a.x+w,y:a.y+h},fresh),z:bottom+i,c:'k',w:DEFAULT_W};
+        return {id:newId(),t:'image' as const,asset:asset.id,aspect:asset.width/asset.height,name:file.name,a:anchorAt(a,fresh),b:anchorAt({x:a.x+w,y:a.y+h},fresh),z:top+i,c:'k',w:DEFAULT_W};
       });
       write(()=>added.forEach(s=>shapes.set(s.id,s)));pickOnly(added.map(s=>s.id));
       (document.activeElement as HTMLElement|null)?.blur();setEditing(null);setDraw({tool:'select',picked:true});repaint();
@@ -1899,7 +1901,7 @@ export function ShapesLayer({ ydoc, shapes, um, src, mapPoint, editor, pitch, ti
               }}
               reading={!!reading}
             />
-          ) : <svg key={r.id} className="shapes-svg shape-object" style={{zIndex:index+1}} viewBox={`0 0 ${W.toFixed(3)} ${H.toFixed(3)}`} preserveAspectRatio="xMinYMin meet" aria-hidden="true"><ShapeSvg r={r}/>{!draw&&!reading&&<ShapeHit r={r} onPick={e=>pickShape(r.id,e)}/>}</svg>,
+          ) : <svg key={r.id} className="shapes-svg shape-object" style={{zIndex:index+1}} viewBox={`0 0 ${W.toFixed(3)} ${H.toFixed(3)}`} preserveAspectRatio="xMinYMin meet" aria-hidden="true"><ShapeSvg r={r}/>{(!draw||draw.tool==='select')&&!reading&&<ShapeHit r={r} onPick={e=>{if(drawRef.current){e.stopPropagation();onDown(e);}else pickShape(r.id,e);}}/>}</svg>,
         )}
       </div>
       {draw &&

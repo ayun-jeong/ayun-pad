@@ -696,6 +696,7 @@ body.pdragging, body.pdragging * { cursor: grabbing !important; user-select: non
 .folded-snapshots .phalf.live-half .pcol { visibility: hidden; }
 .fold-box-window { position: absolute; overflow: visible; clip-path: inset(0 -3000mm); z-index: 5; pointer-events: none; }
 .fold-box-window .tbox { pointer-events: auto; cursor: text; }
+.fold-box-window .shape-object [data-sid] { pointer-events: auto; cursor: pointer; }
 .folded-snapshots .phalf.live-half .fold-box-window { visibility: hidden; }
 .folded-snapshots [contenteditable], .folded-snapshots .tbox { cursor: text; }
 .fold-live-window { z-index: 3; }
