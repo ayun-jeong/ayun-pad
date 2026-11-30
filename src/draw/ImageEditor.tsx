@@ -7,8 +7,9 @@ import {imageEdit,imageTransform,rotateImage,flipImage,cropRatio,type ImageEdit,
 export function ImagePixels({source,edit}:{source:string;edit:ImageEdit}){
  return <g transform={imageTransform(edit)}><image x="0" y="0" width="1" height="1" href={source} preserveAspectRatio="none"/></g>;
 }
-export function ImageEditor({image,onClose,onApply}:{image:ImageShape;onClose():void;onApply(edit:ImageEdit,aspect:number):void}){
+export function ImageEditor({image,onClose,onApply,onMath}:{image:ImageShape;onClose():void;onApply(edit:ImageEdit,aspect:number):void;onMath?(source:string):void}){
  const source=useImageSource(image.asset,image.dataUrl),[edit,setEdit]=useState(()=>imageEdit(image.edit)),[aspect,setAspect]=useState<number|null>(null),[failed,setFailed]=useState(false);
+ const [mathBusy,setMathBusy]=useState(false),[mathError,setMathError]=useState('');
  const dialog=useRef<HTMLDialogElement>(null),stage=useRef<SVGSVGElement>(null);
  const drag=useRef<{x:number;y:number;crop:ImageCrop;handle:string}|null>(null);
  useEffect(()=>{const el=dialog.current,previous=document.activeElement as HTMLElement|null;el?.showModal();return()=>{el?.close();previous?.isConnected&&previous.focus({preventScroll:true});};},[]);
@@ -47,6 +48,21 @@ export function ImageEditor({image,onClose,onApply}:{image:ImageShape;onClose():
   <div className="image-crop-options"><span>자르기</span>{[1,4/3,16/9].map((r,i)=><button key={r} disabled={!aspect} onClick={()=>preset(r)}>{['1:1','4:3','16:9'][i]}</button>)}
    <div className="crop-fields">{(['x','y','w','h'] as const).map((k,i)=><label key={k}>{['왼쪽','위','너비','높이'][i]}<input aria-label={`자르기 ${['왼쪽','위','너비','높이'][i]} %`} type="number" min={i>1?2:0} max="100" step="1" value={Math.round(c[k]*100)} onChange={e=>crop({[k]:Number(e.target.value)/100})}/>%</label>)}</div>
   </div>
-  <footer><span>원본은 보존돼요</span><button onClick={onClose}>취소</button><button className="primary" disabled={!source||!aspect} onClick={()=>aspect&&onApply(edit,cropRatio(edit,aspect))}>적용</button></footer>
+  {mathError&&<p role="alert" className="equation-error">{mathError}</p>}
+  <footer><span>원본은 보존돼요</span><button onClick={onClose}>취소</button>{onMath&&<button disabled={!source||!aspect||mathBusy} onClick={async()=>{
+    if(!source||!aspect)return;
+    setMathBusy(true);setMathError('');
+    try{const capture=await rasterizeImage(source,edit,aspect);setMathBusy(false);onMath(capture);}catch{setMathBusy(false);setMathError('수식 캡처를 만들지 못했어요. 다시 시도해 주세요.');}
+  }}>수식으로 변환</button>}<button className="primary" disabled={!source||!aspect} onClick={()=>aspect&&onApply(edit,cropRatio(edit,aspect))}>적용</button></footer>
  </dialog>,document.body);
+}
+
+// Render the visible crop/rotation, rather than OCR-ing hidden original pixels.
+export async function rasterizeImage(source:string,edit:ImageEdit,aspect:number):Promise<string>{
+ const ratio=cropRatio(edit,aspect),width=Math.max(1,2000*Math.min(1,ratio)),height=Math.max(1,2000*Math.min(1,1/ratio)),c=edit.crop;
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${c.x} ${c.y} ${c.w} ${c.h}" preserveAspectRatio="none"><g transform="${imageTransform(edit)}"><image width="1" height="1" href="${source}" preserveAspectRatio="none"/></g></svg>`;
+ const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+ try{const img=new Image();await new Promise<void>((resolve,reject)=>{img.onload=()=>resolve();img.onerror=reject;img.src=url;});
+ const canvas=document.createElement('canvas');canvas.width=Math.round(width);canvas.height=Math.round(height);const ctx=canvas.getContext('2d')!;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0);return canvas.toDataURL('image/png');
+ }finally{URL.revokeObjectURL(url);}
 }

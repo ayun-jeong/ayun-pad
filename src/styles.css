@@ -223,10 +223,10 @@ kbd { font-family: var(--mono); font-size: 12px; display: inline-block; min-widt
 .panel .kakao { border: 0; background: #fee500; color: #191919; border-radius: 8px; padding: 9px 12px; font-weight: 600; }
 .versions { width: min(900px, 100%); }
 .vgrid { display: grid; gap: 14px; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); min-height: 300px; }
-.vlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; max-height: 60vh; overflow: auto; }
-.vlist button { width: 100%; text-align: left; border: 1px solid var(--rule); background: var(--surface); border-radius: 7px; padding: 6px 9px; display: grid; gap: 1px; }
-.vlist button.on { border-color: var(--ink); }
-.vlist span { font-size: 12px; color: var(--ink-3); }
+.version-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; max-height: 60vh; overflow: auto; }
+.version-list button { width: 100%; text-align: left; border: 1px solid var(--rule); background: var(--surface); border-radius: 7px; padding: 6px 9px; display: grid; gap: 1px; }
+.version-list button.on { border-color: var(--ink); }
+.version-list span { font-size: 12px; color: var(--ink-3); }
 .vpreview { display: grid; gap: 10px; align-content: start; min-width: 0; }
 .vpreview pre { margin: 0; max-height: 52vh; overflow: auto; background: var(--bg); border-radius: 8px; padding: 10px 12px; font: 13px/1.55 var(--ui); white-space: pre-wrap; }
 @media (max-width: 640px) { .vgrid { grid-template-columns: minmax(0, 1fr); } }
@@ -464,12 +464,12 @@ body.drawing .toasts { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 104
 .mm-sq { border-top: 1px solid currentColor; padding: 0 2px; }
 .mi { user-select: none; -webkit-user-select: none; }
 .mi .wg-ed { user-select: text; -webkit-user-select: text; }
-.frac { display: inline-flex; flex-direction: column; justify-content: center; vertical-align: top; height: var(--lh); margin: 0 0.1em; font-size: 0.58em; line-height: 1; }
-.frac .fr-n, .frac .fr-d { display: block; text-align: center; padding: 0 0.22em; min-width: 1em; white-space: nowrap; }
-.frac .fr-d { border-top: 0.2mm solid currentColor; padding-top: 0.04em; }
-.sqrt { display: inline-flex; align-items: baseline; vertical-align: baseline; line-height: 1; margin: 0 0.05em; }
-.sqrt .sq-sign { margin-right: -0.03em; }
-.sqrt .sq-in { display: inline-block; border-top: 0.2mm solid currentColor; padding: 0.06em 0.15em 0 0.08em; min-width: 0.8em; line-height: 1; }
+.mi.frac { display: inline-flex; flex-direction: column; justify-content: center; vertical-align: top; height: var(--lh); margin: 0 0.1em; font-size: 0.58em; line-height: 1; }
+.mi.frac .fr-n, .mi.frac .fr-d { display: block; text-align: center; padding: 0 0.22em; min-width: 1em; white-space: nowrap; }
+.mi.frac .fr-d { border-top: 0.2mm solid currentColor; padding-top: 0.04em; }
+.mi.sqrt { display: inline-flex; align-items: baseline; vertical-align: baseline; line-height: 1; margin: 0 0.05em; }
+.mi.sqrt .sq-sign { margin-right: -0.03em; }
+.mi.sqrt .sq-in { display: inline-block; border-top: 0.2mm solid currentColor; padding: 0.06em 0.15em 0 0.08em; min-width: 0.8em; line-height: 1; }
 .mi .wg-ed:empty { outline: 0.15mm dotted #9aa1ab; outline-offset: -0.15mm; min-height: 0.9em; }
 .mi.sel { outline: 0.25mm solid rgba(0, 100, 232, 0.45); border-radius: 0.3mm; }
 .pcol .mi .wg-ed:empty { outline: none; }
@@ -846,3 +846,48 @@ body.pdragging, body.pdragging * { cursor: grabbing !important; user-select: non
 .crop-fields input{width:52px;min-height:32px;padding:3px 5px;border:1px solid #d9dee7;border-radius:6px;font:inherit;color:#17191e}
 @media(max-width:600px){.image-editor header>div{display:block}.image-editor header span{display:block;margin-top:4px}.crop-fields{width:100%;margin-top:8px}.image-edit-stage{padding:12px}}
 @media print{.image-editor{display:none!important}}
+
+/* Editable LaTeX equations share the text-box document, clipboard and print. */
+.equation { display:inline-block;vertical-align:middle;max-width:none;padding:.12em .16em;letter-spacing:normal;line-height:normal;cursor:pointer;color:inherit; }
+.equation .katex { font-size:1.1em;letter-spacing:normal; }
+.equation .katex-display { margin:.15em 0; }
+.equation.ProseMirror-selectednode { outline:2px solid var(--focus);border-radius:4px; }
+.equation-invalid { font:inherit;white-space:pre-wrap;color:#b42318; }
+.reading .equation,.print-root .equation { cursor:default; }
+.math-editor { width:min(1000px,calc(100vw - 24px));max-height:94dvh;padding:0;border:1px solid var(--rule-2);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 24px 100px #10182840;overflow:auto;font:14px/1.6 var(--ui); }
+.math-editor::backdrop { background:#11182766; }
+.math-editor header { padding:18px 22px;display:flex;align-items:flex-start;justify-content:space-between;border-bottom:1px solid var(--rule);gap:16px; }
+.math-editor h2,.math-editor h3,.math-editor p { margin:0; }
+.math-editor h2 { font-size:21px; }
+.math-editor h3 { font-size:14px;font-weight:650; }
+.math-editor header p { color:var(--ink-3);font-size:12px;margin-top:2px; }
+.math-editor button,.equation-file { font:inherit;border:1px solid var(--rule-2);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer; }
+.math-editor button:disabled { opacity:.45;cursor:default; }
+.math-editor button.primary { background:var(--ink);border-color:var(--ink);color:var(--surface); }
+.math-editor header button { border:0;background:transparent;padding:0 5px;font-size:24px; }
+.equation-workspace { display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); }
+.equation-capture,.equation-result { display:flex;flex-direction:column;gap:12px;min-width:0;padding:20px 22px; }
+.equation-capture { background:var(--bg);border-right:1px solid var(--rule); }
+.equation-image { display:flex;align-items:center;justify-content:center;min-height:170px;max-height:310px;background:white;color:#707785;border:1px dashed #c6ccd7;border-radius:10px;overflow:auto;padding:12px; }
+.equation-image img { display:block;max-width:100%;max-height:285px;object-fit:contain; }
+.equation-image p { display:grid;gap:8px;text-align:center;font-size:12px; }
+.equation-image b { color:#454e5d; }
+.equation-file { align-self:flex-start;display:inline-block; }
+.equation-file input { width:1px;height:1px;position:absolute;clip-path:inset(50%); }
+.equation-hint,.equation-model p { color:var(--ink-3);font-size:12px; }
+.equation-model { display:grid;gap:9px;border-radius:10px;padding:12px;background:var(--surface);border:1px solid var(--rule); }
+.equation-preview { display:flex;align-items:center;justify-content:center;background:white;color:black;min-height:165px;border:1px solid var(--rule-2);border-radius:10px;overflow:auto;padding:20px; }
+.equation-preview>div { max-width:100%; }
+.equation-preview p { font-size:12px;color:#687181; }
+.equation-preview .katex-display { margin:0; }
+.equation-examples { display:flex;flex-wrap:wrap;gap:5px; }
+.equation-examples button { font-size:11px;padding:4px 8px;background:var(--bg);border-color:transparent; }
+.equation-source { display:grid;gap:5px;font-size:12px;font-weight:600; }
+.equation-source textarea { resize:vertical;min-height:135px;max-height:300px;width:100%;border:1px solid var(--rule-2);border-radius:8px;padding:10px;background:var(--surface);color:var(--ink);font:12px/1.65 ui-monospace,SFMono-Regular,monospace;tab-size:2; }
+.equation-display { display:flex;align-items:center;gap:6px;font-size:12px; }
+.math-editor .equation-error { color:#b42318;font-size:12px; }
+.math-editor footer { display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 22px;border-top:1px solid var(--rule); }
+.math-editor footer>div { display:flex;gap:8px; }
+.math-editor footer a { font-size:10px;color:var(--ink-3); }
+@media(max-width:650px) { .equation-workspace{grid-template-columns:1fr}.equation-capture{border-right:0;border-bottom:1px solid var(--rule)}.math-editor{max-height:96dvh}.equation-capture,.equation-result{padding:16px}.math-editor header,.math-editor footer{padding:14px 16px} }
+@media print { .math-editor,.drawbar,.tb-frame-palette { display:none !important; } }

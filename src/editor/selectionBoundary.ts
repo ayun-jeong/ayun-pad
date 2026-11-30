@@ -6,7 +6,7 @@ import type {EditorView} from 'prosemirror-view';
 function preservesRange(root: Element, target: Element): boolean {
   const tools=target.closest('.tb-bar,.table-toolbar');
   if(tools)return (tools.getAttribute('data-box-id')??'')===(root.closest('.tbox')?.getAttribute('data-sid')??'');
-  return !!target.closest('.drawbar,.colorpop,.mathmenu,.slash,.panel.emph,.panel.find,.panel.insert,.panel[aria-label="글자 모양"],.menu.more,[data-top-menu]');
+  return !!target.closest('.drawbar,.colorpop,.mathmenu,.math-editor,.slash,.panel.emph,.panel.find,.panel.insert,.panel[aria-label="글자 모양"],.menu.more,[data-top-menu]');
 }
 const registries=new WeakMap<Document,{views:Set<EditorView>;onDown:(event:PointerEvent)=>void}>();
 

@@ -105,7 +105,7 @@ export function Versions({ docId, ydoc, view, toast, onClose, reading }: Props) 
           </div>
         </div>
         <div className="vgrid">
-          <ul className="vlist">
+          <ul className="version-list">
             {items === null && <li className="note">불러오는 중…</li>}
             {items?.length === 0 && <li className="note">아직 저장된 버전이 없어요. 10분마다, 노트를 닫을 때 저장됩니다.</li>}
             {items?.map((it) => (

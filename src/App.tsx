@@ -10,6 +10,7 @@ import { DEFAULT_DRAW, measureLines, pickedBoxes, type DrawState } from './draw/
 import { anchorAt, DEFAULT_W, hit, resolve, SHAPES, translate, unresolve, type Resolved, type Shape, type TextShape, type Tool } from './draw/model';
 import { emptyTextDoc, liveBox, observeBoxSelection, penWhole, plainText, textBoxes, textDoc, wholeBox } from './draw/TextBox';
 import { Fragment, type Node as PMNode } from 'prosemirror-model';
+import { Transform } from 'prosemirror-transform';
 import { circleCmd, leadingCmd, fontCmd, hlCmd, indentCmd, penCmd, sideCmd, toggleBranchCmd, trackCmd, sizeCmd } from './editor/commands';
 import { bottomOf, halvesFor, hasContent, measureBlocks, shiftOf, spanOf, textUnits, topOf, type HalfOp } from './editor/halves';
 import { newId } from './editor/ids';
@@ -38,6 +39,9 @@ import { Help } from './ui/Help';
 import { buildPrintSheets, PagesView, type PageInfo, type PageOp, type ViewMode } from './ui/PagesView';
 import { ColorPop, rememberColor } from './ui/ColorPop';
 import { InsertPanel } from './ui/InsertPanel';
+import { EquationEditor } from './ui/EquationEditor';
+import { EQUATION_EVENT, type EquationRequest } from './editor/latex';
+import { insertEquation } from './editor/mathNodes';
 import { SearchPalette, type JumpTarget, type PaletteCommand } from './ui/SearchPalette';
 import { indexNotes } from './store/searchIndex';
 import { Sidebar } from './ui/Sidebar';
@@ -450,6 +454,55 @@ export function App() {
 
   // 필기는 글상자에서만 한다. 마지막에 쓰던 글상자의 커서를 유지한다.
   const activeView = useCallback((): EditorView | null => liveBox(), []);
+  const [equation, setEquation] = useState<(EquationRequest & { noteId: string | null; target: EditorView | null }) | null>(null);
+  useEffect(() => {
+    const open = (event: Event) => {
+      if (readingRef.current) return;
+      setEquation({ ...(event as CustomEvent<EquationRequest>).detail, noteId: noteRef.current, target: activeView() });
+      setInsert(false);
+    };
+    window.addEventListener(EQUATION_EVENT, open);
+    const edit = (event: MouseEvent) => {
+      if (readingRef.current) return;
+      if (document.querySelector('dialog.math-editor[open]')) return;
+      const el = (event.target as Element | null)?.closest<HTMLElement>('.equation[data-latex]');
+      const box = el?.closest<HTMLElement>('.tbox[data-sid]');
+      const d = docRef.current, id = box?.dataset.sid;
+      const shape = id ? d?.shapes.get(id) : null;
+      if (!el || !box || !d || !id || shape?.t !== 'text') return;
+      const index = Array.from(box.querySelectorAll('.equation')).indexOf(el);
+      const doc = textDoc(shape); let count = 0, pos = -1;
+      doc.descendants((node, at) => { if (node.type.name === 'equation' && count++ === index) pos = at; });
+      const node = pos >= 0 ? doc.nodeAt(pos) : null;
+      if (!node) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      setEquation({ latex: node.attrs.latex, display: node.attrs.display, target: null, noteId: d.id, apply: (latex: string, display: boolean) => {
+        const current = d.shapes.get(id);
+        if (docRef.current !== d || readingRef.current || current?.t !== 'text') return;
+        const latest = textDoc(current);
+        if (!latest.nodeAt(pos)?.eq(node)) return;
+        const next = new Transform(latest).setNodeMarkup(pos, undefined, { latex, display }).doc;
+        umRef.current?.stopCapturing();
+        d.ydoc.transact(() => d.shapes.set(id, { ...current, doc: next.toJSON(), text: plainText(next) }), SHAPES);
+        umRef.current?.stopCapturing();
+      } });
+    };
+    let last: { key: string; time: number; x: number; y: number } | null = null;
+    const pointer = (event: PointerEvent) => {
+      if (event.button !== 0 || readingRef.current) return;
+      const el = (event.target as Element | null)?.closest('.equation[data-latex]');
+      const box = el?.closest<HTMLElement>('.tbox[data-sid]');
+      if (!el || !box) { last = null; return; }
+      const key = `${box.dataset.sid}:${Array.from(box.querySelectorAll('.equation')).indexOf(el)}`;
+      const now = performance.now();
+      if (last && last.key === key && now - last.time < 450 && Math.hypot(event.clientX-last.x,event.clientY-last.y)<8) { last = null; edit(event); }
+      else last = {key,time:now,x:event.clientX,y:event.clientY};
+    };
+    // A4/half-page snapshots clone the DOM, so node-view listeners alone are insufficient.
+    document.addEventListener('dblclick', edit, true);
+    document.addEventListener('pointerdown', pointer, true);
+    return () => { window.removeEventListener(EQUATION_EVENT, open); document.removeEventListener('dblclick', edit, true); document.removeEventListener('pointerdown', pointer, true); };
+  }, [activeView]);
   // 편집기에 명령 하나(펜 · 형광펜 · 들여쓰기 · 되돌리기 …). 읽기 모드에서는 하지 않는다.
   // whole: 글자 꾸미기(펜 · 형광펜 · 동그라미 · 글꼴 · 자간). 글상자를 통째로 골라 둔 상태면(고치는 중 아님)
   // 그 글상자 글 전체에 한다 — 펜은 자동 빨강 · 직접 칠한 색까지 그 색으로(pen: 색, null = 자동). 되돌리기 한 번.
@@ -1420,6 +1473,18 @@ export function App() {
         <Versions docId={`note:${docRef.current.id}`} ydoc={docRef.current.ydoc} view={viewRef.current} toast={toast} reading={reading} onClose={() => setVersions(false)} />
       )}
       {help && <Help onClose={() => setHelp(false)} />}
+      {equation && <EquationEditor request={equation} onClose={() => setEquation(null)}
+        onApply={(latex, display) => {
+          if (equation.noteId !== noteRef.current || readingRef.current) { setEquation(null); return; }
+          if (equation.apply) equation.apply(latex, display);
+          else if (equation.target && !equation.target.isDestroyed) insertEquation(equation.target, latex, display);
+          else { textBoxes.next = view => insertEquation(view, latex, display); act('draw-text'); toast('수식을 놓을 곳을 눌러 주세요'); }
+          setEquation(null);
+        }}
+        onImage={source => {
+          setEquation(null);
+          if (equation.noteId === noteRef.current && !readingRef.current) window.dispatchEvent(new CustomEvent('ayunpad-insert-image', { detail: source }));
+        }}/> }
       {insert && viewRef.current && (
         <InsertPanel
           target={activeView}

@@ -1,6 +1,7 @@
 import {tableCellAttributes,cellInlineStyle} from './tableStyles';
 import { Schema, type DOMOutputSpec, type Mark, type NodeSpec } from 'prosemirror-model';
 import { tableNodes } from 'prosemirror-tables';
+import { equationElement } from './latex';
 import { clampDepth, isPenKey } from './model';
 
 function hexToRgba(hex: string, a: number): string {
@@ -107,6 +108,13 @@ export const schema = new Schema({
     tl: widget('tl'),
     graph: widget('graph'),
     text: { group: 'inline' },
+    equation: {
+      inline: true, group: 'inline', atom: true, selectable: true,
+      attrs: { latex: { default: '' }, display: { default: true } },
+      parseDOM: [{ tag: 'span[data-latex]', getAttrs: el => ({ latex: (el as HTMLElement).dataset.latex ?? '', display: (el as HTMLElement).dataset.display !== '0' }) }],
+      toDOM: n => equationElement(n.attrs.latex, n.attrs.display),
+      leafText: n => n.attrs.latex,
+    },
     // 분수: 줄 안에 들어가는 작은 위젯(분자 · 분모는 맨 글). 한 줄 높이 안에 그려서 줄 간격이 벌어지지 않는다(mathNodes.ts).
     frac: {
       inline: true,

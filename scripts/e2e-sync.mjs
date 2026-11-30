@@ -166,10 +166,10 @@ try {
   await A.$$eval('.panel button', (bs) => bs.find((b) => b.textContent.includes('버전 기록'))?.click());
   await A.waitForSelector('.versions');
   await A.$$eval('.versions button', (bs) => bs.find((b) => b.textContent.includes('지금 저장'))?.click());
-  await A.waitForFunction(() => document.querySelectorAll('.vlist button').length >= 1, { timeout: 8000 }).catch(() => {});
-  const vcount = await A.$$eval('.vlist button', (b) => b.length);
+  await A.waitForFunction(() => document.querySelectorAll('.version-list button').length >= 1, { timeout: 8000 }).catch(() => {});
+  const vcount = await A.$$eval('.version-list button', (b) => b.length);
   check(vcount >= 1, `버전 저장 후 목록에 표시 (${vcount}개)`);
-  await A.click('.vlist button');
+  await A.click('.version-list button');
   await A.waitForSelector('.vpreview pre');
   const pre = await A.$eval('.vpreview pre', (e) => e.textContent);
   check(pre.includes('동기화 시험 A'), `버전 미리보기 (${pre.slice(0, 40)})`);

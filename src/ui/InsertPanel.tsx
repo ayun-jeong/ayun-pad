@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import type { EditorView } from 'prosemirror-view';
 import { insertMath } from '../editor/mathNodes';
+import { openEquation } from '../editor/latex';
 import type { AppAction } from '../editor/shortcuts';
 import { insertChronology, insertGraph, insertNumberLine, insertTable } from '../editor/slash';
 import type { GraphTpl } from '../editor/widgets';
@@ -117,6 +118,7 @@ export function InsertPanel({ target, place, app, onClose }: Props) {
 
       <div className="ins-row">
         <b>그 밖에</b>
+        <button type="button" onClick={() => { onClose(); openEquation(); }}>수식 · 캡처 인식</button>
         <button type="button" onClick={() => run((view) => insertMath(view, 'frac'), false)}>
           분수
         </button>

@@ -57,11 +57,15 @@
     "e2e:image-edit": "node scripts/e2e-image-edit.mjs",
     "e2e:images": "node scripts/e2e-images.mjs",
     "e2e:menu-toggles": "node scripts/e2e-menu-toggles.mjs",
-    "e2e:welcome": "node scripts/e2e-welcome.mjs"
+    "e2e:welcome": "node scripts/e2e-welcome.mjs",
+    "e2e:equations": "node scripts/e2e-equation-capture.mjs",
+    "e2e:equation-image": "node scripts/e2e-equation-image.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "4.3.2",
     "@supabase/supabase-js": "2.117.3",
     "dompurify": "3.4.18",
+    "katex": "0.19.1",
     "marked": "18.2.1",
     "prosemirror-commands": "1.7.2",
     "prosemirror-history": "1.5.1",

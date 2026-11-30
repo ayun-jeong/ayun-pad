@@ -6,6 +6,7 @@ import { yUndoPluginKey } from 'y-prosemirror';
 import { runUndo } from './undoKey';
 import { arrowize } from './arrows';
 import { schema } from './schema';
+import { equationElement, openEquation } from './latex';
 
 // 줄 안에 들어가는 수식 위젯(분수 · 루트). 칸마다 맨 글을 받고, 칸 사이 · 위젯 밖으로 키보드로 오간다.
 // 노트 줄 높이를 그대로 지켜서(작은 글자 · 한 줄 안) A4 줄 격자와 쪽 나눔이 흔들리지 않는다.
@@ -218,6 +219,24 @@ export class SqrtView extends InlineMathView {
 }
 
 export const mathNodeViews = {
+  equation: (node: Node, view: EditorView, getPos: () => number | undefined): NodeView => {
+    const dom = equationElement(node.attrs.latex, node.attrs.display);
+    dom.contentEditable = 'false';
+    dom.title = '두 번 눌러 수식 수정';
+    dom.addEventListener('dblclick', event => {
+      if (!view.editable) return;
+      event.preventDefault(); event.stopPropagation();
+      const original = node;
+      openEquation({ latex: node.attrs.latex, display: node.attrs.display, apply: (latex, display) => {
+        const pos = getPos();
+        if (view.isDestroyed || pos == null || view.state.doc.nodeAt(pos) !== original) return;
+        undoBoundary(view);
+        view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { latex, display }));
+        undoBoundary(view);
+      } });
+    });
+    return { dom, ignoreMutation: () => true, stopEvent: e => e.type === 'dblclick' };
+  },
   frac: (node: Node, view: EditorView, getPos: () => number | undefined) => new FracView(node, view, getPos),
   sqrt: (node: Node, view: EditorView, getPos: () => number | undefined) => new SqrtView(node, view, getPos),
 };
@@ -255,7 +274,14 @@ export function insertMath(view: EditorView, kind: 'frac' | 'sqrt', at?: number)
 
 // 복사할 때: 분수는 '분자/분모', 루트는 '√(안)'
 export function mathText(n: Node): string | null {
+  if (n.type.name === 'equation') return n.attrs.latex;
   if (n.type.name === 'frac') return `${n.attrs.n}/${n.attrs.d}`;
   if (n.type.name === 'sqrt') return `√(${n.attrs.v})`;
   return null;
+}
+
+export function insertEquation(view: EditorView, latex: string, display = true) {
+  undoBoundary(view);
+  view.dispatch(view.state.tr.replaceSelectionWith(schema.nodes.equation.create({ latex, display })).scrollIntoView());
+  undoBoundary(view);
 }

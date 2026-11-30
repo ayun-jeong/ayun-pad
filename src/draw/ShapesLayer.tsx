@@ -1,4 +1,6 @@
 import {ImageEditor,ImagePixels} from './ImageEditor';
+import {openEquation} from '../editor/latex';
+import {schema} from '../editor/schema';
 import {imageEdit,type ImageEdit} from './imageEdit';
 import { pathBoxHandles, resizePath } from './pathTransform';
 import { handwrittenStar } from './star';
@@ -1495,7 +1497,7 @@ export function ShapesLayer({ ydoc, shapes, um, src, mapPoint, editor, pitch, ti
       return;
     }
     const onKey = (e: KeyboardEvent) => {
-      if(document.querySelector('dialog.image-editor[open]'))return;
+      if(document.querySelector('dialog.image-editor[open],dialog.math-editor[open]'))return;
       if(e.key==='Escape'&&document.querySelector('.top [data-top-menu][aria-expanded="true"]'))return;
       const t = e.target as HTMLElement | null;
       if (t?.closest('.arrange-menu, .reference-popover') || (e.key === 'Escape' && document.querySelector('.arrange-menu'))) return;
@@ -1643,9 +1645,18 @@ export function ShapesLayer({ ydoc, shapes, um, src, mapPoint, editor, pitch, ti
     desk.addEventListener('dragover',over,true);desk.addEventListener('dragleave',leave,true);desk.addEventListener('drop',drop,true);
     return()=>{desk.removeEventListener('dragover',over,true);desk.removeEventListener('dragleave',leave,true);desk.removeEventListener('drop',drop,true);};
   },[src]);
+  useEffect(() => {
+    const on = (event: Event) => {
+      const source = (event as CustomEvent<string>).detail;
+      if (readRef.current || !/^data:image\/(png|jpeg|webp|gif|bmp);base64,/.test(source)) return;
+      void fetch(source).then(r => r.blob()).then(blob => imageInputRef.current.insertImages([new File([blob], '수식 캡처.png', {type:blob.type})], null));
+    };
+    window.addEventListener('ayunpad-insert-image', on);
+    return () => window.removeEventListener('ayunpad-insert-image', on);
+  }, []);
   const pasteRef = useRef<(e: ClipboardEvent) => void>(() => undefined);
   pasteRef.current = (e: ClipboardEvent) => {
-    if(document.querySelector('dialog.image-editor[open]'))return;
+    if(document.querySelector('dialog.image-editor[open],dialog.math-editor[open]'))return;
     if (readRef.current) return; // 읽기 모드: 노트에 붙이지 않는다(입력 칸에는 원래대로)
     const t = e.target as HTMLElement | null;
     const files=imageFiles(e.clipboardData);
@@ -1774,7 +1785,17 @@ export function ShapesLayer({ ydoc, shapes, um, src, mapPoint, editor, pitch, ti
         }
       }}
     >
-      {editingImage?.t==='image'&&!reading&&<ImageEditor key={editingImage.id} image={editingImage} onClose={()=>setImageEditing(null)} onApply={applyImageEdit}/>}
+      {editingImage?.t==='image'&&!reading&&<ImageEditor key={editingImage.id} image={editingImage} onClose={()=>setImageEditing(null)} onApply={applyImageEdit} onMath={source=>{
+        const image=editingImage;
+        setImageEditing(null);
+        openEquation({image:source,apply:(latex,display)=>{
+          if(readRef.current||shapes.get(image.id)!==image)return;
+          const r=byId(image.id);if(!r||r.t!=='image')return;
+          const doc=schema.node('doc',null,[schema.node('line',null,[schema.nodes.equation.create({latex,display})])]);
+          put({id:image.id,t:'text',a:image.a,bw:Math.max(12,Math.abs(r.b.x-r.a.x)),c:'k',w:image.w,z:image.z,group:image.group,text:latex,doc:doc.toJSON()});
+          pickOnly([image.id]);repaint();
+        }});
+      }}/>}
       <svg className="shapes-svg" style={{zIndex:resolved.length+2}} viewBox={`0 0 ${W.toFixed(3)} ${H.toFixed(3)}`} preserveAspectRatio="xMinYMin meet" aria-hidden="true">
         {ix.drag?.mode === 'move' && ix.drag.copy && ix.drag.moved &&
           ix.drag.bases.map((b) =>
