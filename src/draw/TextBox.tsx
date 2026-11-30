@@ -409,6 +409,7 @@ export function TextBox({ layer, r, um, settings, host, active, autoFocus, onSav
       onFocus={onFocus}
       onBlur={(e) => {
         const target = e.relatedTarget as HTMLElement | null;
+        if (target?.closest('.panel.insert,[data-top-menu="insert"],.math-editor')) return;
         if (!e.currentTarget.contains(target) && target?.closest('.tb-bar,.table-toolbar')?.getAttribute('data-box-id') !== r.id) onBlur();
       }}
       onPointerDown={(e) => {

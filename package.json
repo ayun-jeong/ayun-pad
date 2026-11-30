@@ -60,7 +60,8 @@
     "e2e:welcome": "node scripts/e2e-welcome.mjs",
     "e2e:equations": "node scripts/e2e-equation-capture.mjs",
     "e2e:equation-image": "node scripts/e2e-equation-image.mjs",
-    "e2e:visual-equation": "node scripts/e2e-visual-equation.mjs"
+    "e2e:visual-equation": "node scripts/e2e-visual-equation.mjs",
+    "e2e:inline-equation": "node scripts/e2e-inline-equation.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

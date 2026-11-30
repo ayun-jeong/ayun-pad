@@ -21,7 +21,7 @@ export function EquationEditor({ request, onApply, onImage, onClose }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null), alive = useRef(true);
   const [latex, setLatex] = useState(request.latex ?? '');
-  const [display, setDisplay] = useState(request.display ?? true);
+  const [display, setDisplay] = useState(request.display ?? false);
   const [image, setImage] = useState(request.image ?? '');
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [progress, setProgress] = useState('');
   const [truncated, setTruncated] = useState(false);
@@ -57,7 +57,10 @@ export function EquationEditor({ request, onApply, onImage, onClose }: {
     };
     document.addEventListener('paste', paste, true);
     if (request.image && enabled) void run(request.image);
-    return () => { alive.current = false; document.removeEventListener('paste', paste, true); stopMathRecognition(); requestAnimationFrame(() => { if (previous?.isConnected && !document.querySelector('dialog[open]')) previous.focus({preventScroll:true}); }); };
+    return () => { alive.current = false; document.removeEventListener('paste', paste, true); stopMathRecognition(); requestAnimationFrame(() => {
+      if (document.querySelector('dialog[open]')) return;
+      if (!request.restoreFocus?.() && previous?.isConnected) previous.focus({preventScroll:true});
+    }); };
   }, []);
   const activate = () => {
     setEnabled(true);
@@ -85,7 +88,8 @@ export function EquationEditor({ request, onApply, onImage, onClose }: {
         {result.error && <p className="equation-error" role="alert">{result.error}</p>}
         <div className="equation-examples" role="group" aria-label="물리학 수식 예시">{PHYSICS_EXAMPLES.map(example => <button type="button" key={example.name} onClick={() => setLatex(example.latex)}>{example.label}</button>)}</div>
         <details className="equation-advanced"><summary>수식 코드 · 고급</summary><label className="equation-source">LaTeX <textarea aria-label="LaTeX 수식" value={latex} maxLength={MAX_LATEX} spellCheck={false} onChange={e => setLatex(e.currentTarget.value)} placeholder={String.raw`\frac{\partial\psi}{\partial t}`}/></label></details>
-        <label className="equation-display"><input type="checkbox" checked={display} onChange={e => setDisplay(e.currentTarget.checked)}/> 큰 수식 · 여러 줄 표시</label>
+        <label className="equation-display"><input type="checkbox" checked={display} onChange={e => setDisplay(e.currentTarget.checked)}/> 큰 수식 배치 · 합·적분의 위아래 한계값 펼치기</label>
+        <p className="equation-hint">기본은 커서 자리에 주변 글자 크기로 들어가며, 수식 뒤에서 바로 필기를 이어갑니다.</p>
         {truncated && <p className="equation-error">긴 수식은 일부가 빠졌을 수 있어요. 원본을 확인하거나 나누어 캡처해 주세요.</p>}
         <p className="equation-hint">적분 · 편미분 · 벡터 · 행렬 · 브라켓 · 텐서 · 여러 줄 정렬식 지원. 넣은 수식은 두 번 눌러 다시 수정해요.</p>
       </section>

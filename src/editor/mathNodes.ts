@@ -280,8 +280,11 @@ export function mathText(n: Node): string | null {
   return null;
 }
 
-export function insertEquation(view: EditorView, latex: string, display = true) {
+export function insertEquation(view: EditorView, latex: string, display = false) {
+  const marks = view.state.storedMarks ?? view.state.selection.$from.marks();
   undoBoundary(view);
-  view.dispatch(view.state.tr.replaceSelectionWith(schema.nodes.equation.create({ latex, display })).scrollIntoView());
+  const node = schema.nodes.equation.create({ latex, display }, null, marks);
+  const tr = view.state.tr.replaceSelectionWith(node, false);
+  view.dispatch(tr.setSelection(TextSelection.near(tr.doc.resolve(tr.selection.to))).setStoredMarks(marks).scrollIntoView());
   undoBoundary(view);
 }

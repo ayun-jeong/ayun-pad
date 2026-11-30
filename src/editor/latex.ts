@@ -41,6 +41,7 @@ export interface EquationRequest {
   latex?: string;
   display?: boolean;
   image?: string;
+  restoreFocus?(): boolean;
   apply?(latex: string, display: boolean): void;
 }
 export const EQUATION_EVENT = 'ayunpad-equation';

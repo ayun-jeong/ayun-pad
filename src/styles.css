@@ -848,8 +848,8 @@ body.pdragging, body.pdragging * { cursor: grabbing !important; user-select: non
 @media print{.image-editor{display:none!important}}
 
 /* Editable LaTeX equations share the text-box document, clipboard and print. */
-.equation { display:inline-block;vertical-align:middle;max-width:none;padding:.12em .16em;letter-spacing:normal;line-height:normal;cursor:pointer;color:inherit; }
-.equation .katex { font-size:1.1em;letter-spacing:normal; }
+.equation { display:inline-block;vertical-align:baseline;max-width:none;padding:0 .08em;letter-spacing:normal;line-height:normal;cursor:pointer;color:inherit; }
+.equation .katex { font-size:1em;letter-spacing:normal; }
 .equation .katex-display { margin:.15em 0; }
 .equation.ProseMirror-selectednode { outline:2px solid var(--focus);border-radius:4px; }
 .equation-invalid { font:inherit;white-space:pre-wrap;color:#b42318; }
@@ -884,7 +884,7 @@ body.pdragging, body.pdragging * { cursor: grabbing !important; user-select: non
 .equation-examples button { font-size:11px;padding:4px 8px;background:var(--bg);border-color:transparent; }
 .equation-source { display:grid;gap:5px;font-size:12px;font-weight:600; }
 .equation-source textarea { resize:vertical;min-height:135px;max-height:300px;width:100%;border:1px solid var(--rule-2);border-radius:8px;padding:10px;background:var(--surface);color:var(--ink);font:12px/1.65 ui-monospace,SFMono-Regular,monospace;tab-size:2; }
-.equation-display { display:flex;align-items:center;gap:6px;font-size:12px; }
+.math-editor .equation-display { display:flex;align-items:center;gap:6px;font-size:12px; }
 .math-editor .equation-error { color:#b42318;font-size:12px; }
 .math-editor footer { display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 22px;border-top:1px solid var(--rule); }
 .math-editor footer>div { display:flex;gap:8px; }

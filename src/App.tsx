@@ -458,7 +458,11 @@ export function App() {
   useEffect(() => {
     const open = (event: Event) => {
       if (readingRef.current) return;
-      setEquation({ ...(event as CustomEvent<EquationRequest>).detail, noteId: noteRef.current, target: activeView() });
+      const target = activeView(), noteId = noteRef.current;
+      setEquation({ ...(event as CustomEvent<EquationRequest>).detail, noteId, target, restoreFocus: () => {
+        if (!target || target.isDestroyed || !target.dom.isConnected || noteRef.current !== noteId || readingRef.current) return false;
+        target.focus(); return true;
+      } });
       setInsert(false);
     };
     window.addEventListener(EQUATION_EVENT, open);
