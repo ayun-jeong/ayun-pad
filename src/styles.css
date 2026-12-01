@@ -905,3 +905,6 @@ body.pdragging, body.pdragging * { cursor: grabbing !important; user-select: non
 .equation-advanced .equation-source { margin-top:10px; }
 .math-editor .ML__keyboard { --keyboard-zindex:100; }
 @media(max-width:650px) { .equation-visual-field{padding:12px 6px}.equation-visual-field math-field{font-size:20px} }
+.equation-editor-recovery { display:grid;gap:12px;min-width:0; }
+.equation-editor-recovery>p { font-size:12px;color:var(--ink-2); }
+.equation-editor-recovery>button { justify-self:start; }

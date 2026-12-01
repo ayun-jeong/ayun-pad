@@ -64,7 +64,8 @@
     "e2e:inline-equation": "node scripts/e2e-inline-equation.mjs",
     "e2e:stacking": "node scripts/e2e-stacking.mjs",
     "e2e:equation-formatting": "node scripts/e2e-equation-formatting.mjs",
-    "e2e:extension-ocr": "node scripts/e2e-extension-ocr.mjs"
+    "e2e:extension-ocr": "node scripts/e2e-extension-ocr.mjs",
+    "e2e:equation-recovery": "node scripts/e2e-equation-recovery.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

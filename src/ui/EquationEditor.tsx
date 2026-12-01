@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { EquationInputBoundary } from './EquationInputBoundary';
 import { MAX_LATEX, normalizeLatex, PHYSICS_EXAMPLES, renderLatex, type EquationRequest } from '../editor/latex';
 import { recognizeEquation, stopMathRecognition } from '../editor/mathOcr';
 
@@ -82,9 +83,16 @@ export function EquationEditor({ request, onApply, onImage, onClose }: {
       </section>
       <section className="equation-result">
         <h3>수식 직접 편집</h3>
-        <Suspense fallback={<div className="equation-preview" aria-label="수식 불러오는 중">{result.html ? <div dangerouslySetInnerHTML={{__html: result.html}}/> : <p>수식 편집기 준비 중…</p>}</div>}>
-          <VisualEquationInput value={latex} disabled={busy} onChange={setLatex}/>
-        </Suspense>
+        <EquationInputBoundary fallback={<div className="equation-editor-recovery" role="status">
+          <p>수식 직접 편집기를 불러오지 못했어요. 캡처 인식과 수식 넣기는 아래 미리보기로 계속 사용할 수 있어요.</p>
+          <div className="equation-preview" aria-label="수식 미리보기">{result.html ? <div dangerouslySetInnerHTML={{__html:result.html}}/> : <p>수식 캡처를 넣거나 예시를 선택해 주세요.</p>}</div>
+          <p className="equation-hint">화면을 새로고침하면 직접 편집기를 다시 불러와요. 현재 변환 창은 닫히고 저장된 필기는 유지돼요.</p>
+          <button type="button" onClick={()=>window.location.reload()}>화면 새로고침</button>
+        </div>}>
+          <Suspense fallback={<div className="equation-preview" aria-label="수식 불러오는 중">{result.html ? <div dangerouslySetInnerHTML={{__html: result.html}}/> : <p>수식 편집기 준비 중…</p>}</div>}>
+            <VisualEquationInput value={latex} disabled={busy} onChange={setLatex}/>
+          </Suspense>
+        </EquationInputBoundary>
         {result.error && <p className="equation-error" role="alert">{result.error}</p>}
         <div className="equation-examples" role="group" aria-label="물리학 수식 예시">{PHYSICS_EXAMPLES.map(example => <button type="button" key={example.name} onClick={() => setLatex(example.latex)}>{example.label}</button>)}</div>
         <details className="equation-advanced"><summary>수식 코드 · 고급</summary><label className="equation-source">LaTeX <textarea aria-label="LaTeX 수식" value={latex} maxLength={MAX_LATEX} spellCheck={false} onChange={e => setLatex(e.currentTarget.value)} placeholder={String.raw`\frac{\partial\psi}{\partial t}`}/></label></details>
