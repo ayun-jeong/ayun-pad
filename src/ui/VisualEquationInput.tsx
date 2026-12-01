@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { MathfieldElement } from 'mathlive';
+import { MathfieldElement, initVirtualKeyboardInCurrentBrowsingContext } from 'mathlive';
 import 'mathlive/fonts.css';
 import { MAX_LATEX } from '../editor/latex';
 
@@ -8,6 +8,10 @@ import { MAX_LATEX } from '../editor/latex';
 MathfieldElement.fontsDirectory = null;
 MathfieldElement.soundsDirectory = null;
 MathfieldElement.computeEngine = null;
+// The extension embeds this page cross-origin. MathLive otherwise creates a
+// proxy to the outer page, where changing the keyboard container throws.
+// Own the keyboard here so both the dialog and its keys stay inside the panel.
+initVirtualKeyboardInCurrentBrowsingContext();
 
 const tools = [
   { label: '위첨자', text: 'x²', insert: '^{#?}' },
