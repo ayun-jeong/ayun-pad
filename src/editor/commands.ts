@@ -149,9 +149,21 @@ export const enterCmd: Command = (state, dispatch) => {
   const $f = sel.$from;
   const c = ctxOf($f);
   if (sel.empty && c && $f.parent.content.size === 0) {
-    const next = emptyEnter(lineInfos(c.container), c.index);
+    const infos = lineInfos(c.container);
+    const next = emptyEnter(infos, c.index);
     if (next) {
-      dispatch?.(state.tr.setNodeMarkup($f.before(), undefined, { ...$f.parent.attrs, ...next }));
+      if (dispatch) {
+        const tr = state.tr;
+        const end = subtreeEnd(infos, c.index), pos = positions(c);
+        const delta = next.depth - infos[c.index].depth;
+        // An empty parent still owns its descendants. Exiting its level must
+        // move the whole subtree, just like Shift+Tab, without skipping depths.
+        for (let i = c.index; i <= end; i++) {
+          const attrs = c.container.child(i).attrs;
+          tr.setNodeMarkup(pos[i], undefined, i === c.index ? { ...attrs, ...next } : { ...attrs, depth: attrs.depth + delta });
+        }
+        dispatch(tr);
+      }
       return true;
     }
   }
@@ -182,7 +194,7 @@ export const enterCmd: Command = (state, dispatch) => {
   // A ┬ B ┬ C가 이미 별도 줄이면 부모와 첫 자식 사이를 나누지 않는다.
   // 끝에서 Enter는 눈에 보이는 마지막 옆 항목 C의 형제를 만든다.
   // 항목 자체에 자식이 있으면 그 하위 트리 뒤에 넣어 자식의 소속도 보존한다.
-  if (sel.empty && c?.depth === 0 && $f.parentOffset === $f.parent.content.size && ($f.parent.attrs.side || $f.parent.attrs.kind === 'branch')) {
+  if (sel.empty && c?.depth === 0 && $f.parentOffset === $f.parent.content.size) {
     let leaf = c.index;
     let line = c.container.child(leaf);
     while (line.attrs.side) {
@@ -195,7 +207,7 @@ export const enterCmd: Command = (state, dispatch) => {
     if (leaf > c.index || end > leaf) {
       if (dispatch) {
         const at = positions(c)[end] + c.container.child(end).nodeSize;
-        const next = schema.nodes.line.create({ depth: line.attrs.depth, kind: 'branch', align: line.attrs.align, leading: line.attrs.leading });
+        const next = schema.nodes.line.create({ depth: line.attrs.depth, kind: line.attrs.kind, align: line.attrs.align, leading: line.attrs.leading });
         const tr = state.tr.insert(at, next);
         dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 1)).scrollIntoView());
       }

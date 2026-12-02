@@ -39,6 +39,7 @@
     "e2e:mobile-reading-size": "node scripts/e2e-mobile-reading-size.mjs",
     "e2e:side-structure": "node scripts/e2e-side-structure.mjs",
     "e2e:branch-enter": "node scripts/e2e-branch-enter.mjs",
+    "e2e:branch-recovery": "node scripts/e2e-branch-recovery.mjs",
     "e2e:panel-zoom": "node scripts/e2e-panel-zoom.mjs",
     "e2e:shape-text": "node scripts/e2e-shape-text.mjs",
     "e2e:text-align": "node scripts/e2e-text-align.mjs",

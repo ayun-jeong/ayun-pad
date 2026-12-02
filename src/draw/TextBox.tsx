@@ -3,13 +3,14 @@ import {tableTarget} from '../editor/tables';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Fragment, Node, Slice, type Mark } from 'prosemirror-model';
-import { AllSelection, EditorState, NodeSelection, Selection, type Command } from 'prosemirror-state';
+import { AllSelection, EditorState, Selection, type Command } from 'prosemirror-state';
 import { Transform } from 'prosemirror-transform';
 import { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
 import { clipboardTextParser, clipboardTextSerializer } from '../editor/clipboard';
 import { alignCmd, eraseHl, penCmd, sizeCmd, type TextAlign } from '../editor/commands';
 import { engineNodeViews, enginePlugins, markComposing } from '../editor/createEditor';
+import { externalDocumentTransaction } from '../editor/externalDocument';
 import { autoKey, lineText } from '../editor/decorations';
 import { normalizeBranchDashes } from '../editor/inlineBranches';
 import { searchDoc, type Effect } from '../editor/find';
@@ -374,17 +375,14 @@ export function TextBox({ layer, r, um, settings, host, active, autoFocus, onSav
     const v = view.current;
     if (!v) return;
     const ext = textDoc(r);
-    if (ext.eq(v.state.doc)) return;
-    const pos = Math.min(v.state.selection.head, ext.content.size);
-    let selection:Selection=Selection.near(ext.resolve(pos));
-    const previous=v.state.selection;
-    if(previous instanceof NodeSelection&&previous.node.type.name==='table'){
-      let at=-1;ext.forEach((node,offset)=>{if(node.type.name==='table'&&node.attrs.id===previous.node.attrs.id)at=offset;});
-      if(at>=0)selection=NodeSelection.create(ext,at);
-    }
-    v.updateState(EditorState.create({ schema, doc: ext, plugins: v.state.plugins, selection }));
+    const tr = externalDocumentTransaction(v.state, ext);
+    if (!tr) return;
+    tr.setMeta(autoKey, { focused: v.hasFocus(), composing: v.composing });
+    tr.setMeta(mathKey, { close: true });
+    v.updateState(v.state.apply(tr));
     notifySelection();
     setInTable(!!tableTarget(v.state));
+    setMath(null);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 노트 설정 '제목 없는 트리 첫 가지'(┌─ / ├─)가 바뀌면 가지선을 다시 그린다

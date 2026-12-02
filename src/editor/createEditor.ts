@@ -13,6 +13,7 @@ import { clipboardTextParser, clipboardTextSerializer, treePastePlugin } from '.
 import { enterCmd, insertBr, selectWidgetAfter, selectWidgetBefore, unbranchAtStart } from './commands';
 import { autoKey, autoPlugin } from './decorations';
 import { findPlugin } from './find';
+import { externalDocumentKey } from './externalDocument';
 import { idPlugin } from './ids';
 import { rulesPlugin, type RuleSettings } from './inputRules';
 import { mathMenuPlugin } from './mathMenu';
@@ -45,7 +46,7 @@ export interface EngineOptions {
 function readOnlyPlugin(settings: RuleSettings): Plugin {
   return new Plugin({
     props: { editable: () => !settings.readOnly },
-    filterTransaction: (tr) => !settings.readOnly || !tr.docChanged || tr.getMeta(ySyncPluginKey) !== undefined,
+    filterTransaction: (tr) => !settings.readOnly || !tr.docChanged || tr.getMeta(ySyncPluginKey) !== undefined || tr.getMeta(externalDocumentKey) === true,
   });
 }
 

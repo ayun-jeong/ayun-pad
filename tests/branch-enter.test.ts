@@ -17,6 +17,37 @@ const rows = (state: EditorState) => Array.from({ length: state.doc.childCount }
 });
 
 describe('옆 가지 뒤 Enter', () => {
+  it('보통 제목 끝의 Enter도 기존 자식들을 보존하고 트리 뒤에 같은 종류의 줄을 만든다', () => {
+    const title=schema.node('line',{id:'title',depth:1,kind:'plain',align:'center',leading:1.3},schema.text('경영학'));
+    const child=schema.node('line',{id:'child',depth:2,kind:'branch'},schema.text('마케팅',[schema.marks.pen.create({c:'b'})]));
+    const grandchild=schema.node('line',{id:'grandchild',depth:3,kind:'branch'},schema.text('STP 전략'));
+    const next=schema.node('line',{id:'next',depth:1},schema.text('다음 주제'));
+    const doc=schema.node('doc',null,[title,child,grandchild,next]);
+    const state=enter(EditorState.create({doc,selection:TextSelection.create(doc,title.nodeSize-1)}));
+    expect(rows(state).map(r=>[r.text,r.depth,r.kind])).toEqual([
+      ['경영학',1,'plain'],['마케팅',2,'branch'],['STP 전략',3,'branch'],['',1,'plain'],['다음 주제',1,'plain'],
+    ]);
+    expect(state.doc.child(1)).toBe(child);expect(state.doc.child(2)).toBe(grandchild);
+    expect(state.selection.$from.parent).toBe(state.doc.child(3));
+    expect(state.doc.child(3).attrs).toMatchObject({align:'center',leading:1.3});
+  });
+  it.each([false,true])('빈 부모의 Enter는 자식의 ID·서식·상대 깊이와 옆가지(%s)를 함께 보존한다', side => {
+    const line=(id:string,text:string,depth:number,kind='branch',isSide=false)=>schema.node('line',{id,depth,kind,side:isSide},text?schema.text(text,[schema.marks.hl.create({c:'g'})]):undefined);
+    const doc=schema.node('doc',null,[line('root','경영학',1,'plain'),line('blank','',2,'branch',side),line('child','STP 전략',3),line('leaf','세분화',4),line('next','다음 주제',1,'plain')]);
+    let state=enter(EditorState.create({doc,selection:TextSelection.create(doc,doc.firstChild!.nodeSize+1)}));
+    expect(rows(state).map(r=>[r.text,r.depth,r.kind])).toEqual([
+      ['경영학',1,'plain'],['',1,'plain'],['STP 전략',2,'branch'],['세분화',3,'branch'],['다음 주제',1,'plain'],
+    ]);
+    expect(state.doc.child(1).attrs.side).toBe(side);
+    expect(state.doc.child(2).attrs.id).toBe('child');expect(state.doc.child(3).attrs.id).toBe('leaf');
+    expect(state.doc.child(2).content).toBe(doc.child(2).content);
+    const at=state.doc.child(0).nodeSize+state.doc.child(1).nodeSize+1;
+    state=state.apply(state.tr.setSelection(TextSelection.create(state.doc,at)));
+    indentCmd(-1)(state,tr=>{state=state.apply(tr);});
+    expect(state.doc.child(2).attrs.depth).toBe(1);expect(state.doc.child(3).attrs.depth).toBe(2);
+    indentCmd(1)(state,tr=>{state=state.apply(tr);});
+    expect(state.doc.child(2).attrs.depth).toBe(2);expect(state.doc.child(3).attrs.depth).toBe(3);
+  });
   it('가공배전과 같은 깊이의 형제를 만들고 다음 Enter도 같은 깊이를 유지한다', () => {
     let state = enter(stateFor('배전방식–가공배전: 전주와 전선을 이용해 공급'));
     expect(rows(state)).toEqual([
